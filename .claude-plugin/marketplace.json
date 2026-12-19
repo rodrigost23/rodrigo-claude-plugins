@@ -1,10 +1,10 @@
 {
-  "name": "genealogy-marketplace",
+  "name": "claude-plugins",
   "owner": {
     "name": "Rodrigo Tavares"
   },
   "metadata": {
-    "description": "Plugins de pesquisa genealógica"
+    "description": "Plugins para o Claude Code"
   },
   "plugins": [
     {
