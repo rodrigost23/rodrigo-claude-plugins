@@ -1,0 +1,16 @@
+{
+  "name": "genealogy-marketplace",
+  "owner": {
+    "name": "Rodrigo Tavares"
+  },
+  "metadata": {
+    "description": "Plugins de pesquisa genealógica"
+  },
+  "plugins": [
+    {
+      "name": "genealogy",
+      "source": "./plugins/genealogy",
+      "description": "Método geral de pesquisa genealógica, com módulos para Portugal e Brasil (Digitarq, SIAN, FamilySearch, Museu da Imigração)."
+    }
+  ]
+}

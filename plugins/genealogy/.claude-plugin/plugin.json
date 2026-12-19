@@ -1,0 +1,16 @@
+{
+  "name": "genealogy",
+  "version": "0.7.0",
+  "description": "Modular genealogy research: general method, research log, tree-editing rules, and FamilySearch module, country modules (Portugal, Brazil) with archive-specific procedures and scripts.",
+  "author": {
+    "name": "Rodrigo Tavares"
+  },
+  "keywords": [
+    "genealogy",
+    "family-history",
+    "archives",
+    "digitarq",
+    "familysearch",
+    "sian"
+  ]
+}
