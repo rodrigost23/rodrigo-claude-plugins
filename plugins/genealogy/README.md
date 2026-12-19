@@ -5,7 +5,7 @@ Modular genealogy research plugin.
 Install from the marketplace:
 
 ```bash
-/plugin install genealogy --marketplace rodrigost23/claude-plugins
+/plugin install genealogy --marketplace rodrigost23/rodrigo-claude-plugins
 ```
 
 - `skills/genealogy/SKILL.md`: general method, action rules, tree conventions, research log template, and the module index.
