@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Karere</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; padding: 14px 16px; font: 14px/1.45 var(--font-sans, system-ui, sans-serif);
+         color: var(--color-text-primary, CanvasText); background: var(--color-background-primary, Canvas); }
+  h1 { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
+  .row { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #999; flex: none; }
+  .dot.ok { background: #2e9d57; } .dot.warn { background: #d9a31f; } .dot.off { background: #c0463b; }
+  .muted { color: var(--color-text-secondary, GrayText); font-size: 12.5px; margin-top: 10px; }
+  button { margin-top: 12px; padding: 8px 14px; font: inherit; border-radius: 8px; cursor: pointer;
+           border: 1px solid var(--color-border-primary, #8886); color: inherit; background: var(--color-background-secondary, #8881); }
+  button.primary { background: #3b6fd4; border-color: #3b6fd4; color: #fff; }
+  button:disabled { opacity: .55; cursor: default; }
+  #error { color: #c0463b; margin-top: 8px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>Karere e figurinhas</h1>
+<div id="rows"></div>
+<div id="actions"></div>
+<div id="note" class="muted"></div>
+<div id="error"></div>
+<script>
+"use strict";
+let nextId = 1;
+const pending = new Map();
+let busy = false;
+let state = null;
+
+function post(message) { window.parent.postMessage(message, "*"); }
+function request(method, params) {
+  const id = nextId++;
+  return new Promise((resolve, reject) => {
+    pending.set(id, { resolve, reject });
+    post({ jsonrpc: "2.0", id, method, params });
+  });
+}
+function notify(method, params) { post({ jsonrpc: "2.0", method, params }); }
+
+window.addEventListener("message", (event) => {
+  const msg = event.data;
+  if (!msg || msg.jsonrpc !== "2.0") return;
+  if (msg.id !== undefined && msg.method === undefined) {
+    const entry = pending.get(msg.id);
+    if (!entry) return;
+    pending.delete(msg.id);
+    if (msg.error) entry.reject(msg.error); else entry.resolve(msg.result);
+    return;
+  }
+  if (msg.method === "ui/notifications/tool-result") {
+    const data = msg.params && msg.params.structuredContent;
+    if (data) render(data);
+  } else if (msg.method === "ui/notifications/host-context-changed") {
+    applyHostContext(msg.params);
+  }
+});
+
+function applyHostContext(context) {
+  if (!context) return;
+  if (context.theme) document.documentElement.style.colorScheme = context.theme;
+  const variables = context.styles && context.styles.variables;
+  if (variables) for (const [key, value] of Object.entries(variables)) document.documentElement.style.setProperty(key, value);
+}
+
+function row(kind, text) {
+  const el = document.createElement("div");
+  el.className = "row";
+  const dot = document.createElement("span");
+  dot.className = "dot " + kind;
+  const label = document.createElement("span");
+  label.textContent = text;
+  el.append(dot, label);
+  return el;
+}
+
+function button(label, mode, primary) {
+  const el = document.createElement("button");
+  el.textContent = label;
+  if (primary) el.className = "primary";
+  el.disabled = busy;
+  el.addEventListener("click", () => restart(mode, label));
+  return el;
+}
+
+function render(data) {
+  state = data;
+  const rows = document.getElementById("rows");
+  const actions = document.getElementById("actions");
+  const note = document.getElementById("note");
+  rows.replaceChildren();
+  actions.replaceChildren();
+  if (!data.karereRunning) {
+    rows.append(row("off", "Karere fechado"));
+    actions.append(button("Abrir o Karere com a porta aberta", "debug", true));
+    note.textContent = "A porta fica aberta só até você reiniciar o Karere normalmente.";
+  } else if (!data.portOpen) {
+    rows.append(row("off", "Porta de depuração fechada"));
+    actions.append(button("Reiniciar o Karere com a porta aberta", "debug", true));
+    note.textContent = "Fecha o Karere e abre de novo. A sessão do WhatsApp continua logada.";
+  } else if (!data.loggedIn) {
+    rows.append(row("warn", "Porta aberta, mas o WhatsApp não está logado"));
+    actions.append(button("Reiniciar o Karere normalmente (fechar a porta)", "normal", false));
+    note.textContent = "Faça o login no Karere e atualize.";
+  } else {
+    rows.append(row("ok", "Pronto para enviar figurinhas"));
+    rows.append(row("ok", "Porta aberta em 127.0.0.1:" + data.port + " (só neste computador)"));
+    actions.append(button("Fechar a porta (reiniciar o Karere normalmente)", "normal", true));
+    note.textContent = "Qualquer programa local consegue controlar o WhatsApp enquanto a porta estiver aberta.";
+  }
+}
+
+async function restart(mode, label) {
+  busy = true;
+  document.getElementById("error").textContent = "";
+  document.getElementById("note").textContent = "Reiniciando o Karere...";
+  for (const el of document.querySelectorAll("button")) el.disabled = true;
+  try {
+    const result = await request("tools/call", { name: "karere_restart", arguments: { mode } });
+    if (result && result.isError) throw new Error((result.content && result.content[0] && result.content[0].text) || "Falhou");
+    if (result && result.structuredContent) render(result.structuredContent);
+  } catch (error) {
+    document.getElementById("error").textContent = String((error && error.message) || error);
+    try {
+      const refreshed = await request("tools/call", { name: "karere_refresh", arguments: {} });
+      if (refreshed && refreshed.structuredContent) render(refreshed.structuredContent);
+    } catch (ignored) { /* keep the current view */ }
+  } finally {
+    busy = false;
+    for (const el of document.querySelectorAll("button")) el.disabled = false;
+  }
+}
+
+async function start() {
+  try {
+    const result = await request("ui/initialize", {
+      protocolVersion: "2026-01-26",
+      appInfo: { name: "karere-sticker-status", version: "0.1.0" },
+      appCapabilities: {},
+    });
+    applyHostContext(result && result.hostContext);
+    notify("ui/notifications/initialized", {});
+  } catch (error) {
+    document.getElementById("error").textContent = "Não foi possível iniciar o widget: " + ((error && error.message) || error);
+  }
+}
+start();
+</script>
+</body>
+</html>

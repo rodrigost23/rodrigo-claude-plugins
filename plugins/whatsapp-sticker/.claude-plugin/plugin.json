@@ -1,0 +1,7 @@
+{
+  "name": "whatsapp-sticker",
+  "version": "0.3.0",
+  "description": "Makes WhatsApp stickers and, on a Linux computer running the Karere client, sends them to your own chat. On a phone it keeps the copy and paste flow.",
+  "author": { "name": "Rodrigo Tavares" },
+  "keywords": ["whatsapp", "stickers", "karere"]
+}

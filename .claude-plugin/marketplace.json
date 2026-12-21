@@ -11,6 +11,11 @@
       "name": "genealogy",
       "source": "./plugins/genealogy",
       "description": "Método geral de pesquisa genealógica, com módulos para Portugal e Brasil (Digitarq, SIAN, FamilySearch, Museu da Imigração)."
+    },
+    {
+      "name": "whatsapp-sticker",
+      "source": "./plugins/whatsapp-sticker",
+      "description": "Cria figurinhas do WhatsApp (animadas, com legenda e com som) e, no Linux com o cliente Karere, envia para o próprio chat."
     }
   ]
 }
